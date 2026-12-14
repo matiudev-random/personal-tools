@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ganancia Picker</title>
+<meta name="claude:search" content="Calculadora de ingresos diarios y mensuales para dos trabajos: picker de supermercado (pago por pedido y por SKU) y promotora (pago fijo por día). La vista del mes muestra cada trabajo por separado y el total junto, con bruto, retención del 15,25 % y líquido, más barras por día. Diseño blanco y negro limpio con detalles verde menta y azul. También llamada calculadora de honorarios, registro de turnos o dashboard de boletas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="tabs" aria-label="Vistas">
+ <div class="wrap">
+  <a href="../index.html" class="home" aria-label="Volver al dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></a>
+  <a href="#dia" id="tabDia" aria-current="page">Día</a>
+  <a href="#mes" id="tabMes">Mes · SII</a>
+  <button type="button" class="mini" id="sync-mini" aria-label="Estado de guardado"><i data-st="off"></i></button>
+ </div>
+</nav>
+
+<main id="vDia">
+<header class="hero">
+ <div class="wrap">
+  <div class="top">
+   <h1>Ganancia del día</h1>
+   <input type="date" id="fecha" aria-label="Fecha">
+  </div>
+  <div class="seg" role="group" aria-label="Trabajo">
+   <button type="button" id="jPick" aria-pressed="true">Picker</button>
+   <button type="button" id="jPro" aria-pressed="false">Promotora</button>
+  </div>
+  <div>
+   <div class="num total" id="total">$0</div>
+   <span class="tag" id="tarifa">Lunes a sábado · $80 por SKU</span>
+  </div>
+  <div class="stats">
+   <div><b id="s1">0</b><span id="s1l">pedidos</span></div>
+   <div><b id="s2">0</b><span id="s2l">SKUs</span></div>
+   <div><b id="s3">$0</b><span id="s3l">promedio por pedido</span></div>
+  </div>
+ </div>
+</header>
+
+<div id="pPick">
+<section class="wrap add">
+ <h2>Agregar pedido</h2>
+ <div class="seg" role="group" aria-label="Tipo de pedido">
+  <button type="button" id="tNormal" aria-pressed="true">Normal · <span id="lN">$1.490</span></button>
+  <button type="button" id="tBi" aria-pressed="false">Bipicking · <span id="lB">$1.100</span></button>
+ </div>
+ <form class="row" id="form">
+  <input type="number" id="skus" inputmode="numeric" min="0" step="1" placeholder="Cantidad de SKUs" aria-label="Cantidad de SKUs">
+  <button class="big" type="submit">Agregar</button>
+ </form>
+ <div class="pre" id="prev">Ingresa los SKUs para ver cuánto te paga el pedido.</div>
+</section>
+
+<section class="wrap list">
+ <div class="lh"><h2>Pedidos del día</h2><button type="button" id="copiar">Copiar resumen</button></div>
+ <ol id="lista"></ol>
+ <div class="undo" id="undo"><span>Pedido eliminado</span><button type="button" id="undoBtn">Deshacer</button></div>
+</section>
+</div>
+
+<div id="pPro" hidden>
+<section class="wrap pro">
+ <h2>Día de promotora</h2>
+ <button type="button" class="onoff" id="proOn" aria-pressed="false">No trabajé este día</button>
+ <div class="row" style="grid-template-columns:1fr 1fr">
+  <label class="pre">Valor de este día<input type="number" id="proMonto" inputmode="numeric" min="0"></label>
+  <label class="pre">Bono de este día<input type="number" id="proBono" inputmode="numeric" min="0" placeholder="0"></label>
+ </div>
+ <div class="calh"><b id="calT">diciembre</b><span class="pre">Toca los días que trabajó para marcarlos.</span></div>
+ <div class="cal" id="cal"></div>
+</section>
+</div>
+
+<section class="wrap conf">
+ <details>
+  <summary>Tarifas y extras</summary>
+  <div class="grid">
+   <label>Pedido normal<input type="number" id="cN" inputmode="numeric" min="0"></label>
+   <label>Pedido bipicking<input type="number" id="cB" inputmode="numeric" min="0"></label>
+   <label>SKU lunes a sábado<input type="number" id="cS" inputmode="numeric" min="0"></label>
+   <label>SKU domingo<input type="number" id="cD" inputmode="numeric" min="0"></label>
+   <label>Día de promotora<input type="number" id="cP" inputmode="numeric" min="0"></label>
+   <label>Retención SII (%)<input type="number" id="cR" inputmode="decimal" min="0" step="0.01"></label>
+   <label>Bono picker del día<input type="number" id="bono" inputmode="numeric" min="0" placeholder="0"></label>
+   <label>Tarifa SKU del día<select id="modo"><option value="auto">Según la fecha</option><option value="sem">Lunes a sábado</option><option value="dom">Domingo</option></select></label>
+  </div>
+  <p class="note">Picker: normal $1.490, bipicking $1.100, SKU $80 (lun–sáb) y $97 (domingo), desde el SKU 1. Promotora: $25.000 por día. Si cambian los valores o hay bonos por Cyber, Navidad o Fiestas Patrias, ajústalos aquí. Con la sesión iniciada, tarifas y días se guardan también en el servidor.</p>
+  <div class="dz"><button type="button" id="reset">Restaurar tarifas</button><button type="button" id="borrar">Borrar pedidos de este día</button></div>
+ </details>
+</section>
+</main>
+
+<main id="vMes" hidden>
+<header class="mh">
+ <div class="wrap">
+  <div class="top"><h1>Resumen del mes</h1><input type="month" id="mes" aria-label="Mes"></div>
+  <div>
+   <p class="lbl">Líquido total de los dos (lo que les queda)</p>
+   <div class="num liq" id="mLiq">$0</div>
+  </div>
+  <div>
+   <div class="bar" aria-hidden="true"><i id="bPk" style="background:var(--ink)"></i><i id="bPr" style="background:var(--blue)"></i><i id="bRt" style="background:var(--red)"></i></div>
+   <div class="key"><span><i style="background:var(--ink)"></i>Líquido picker</span><span><i style="background:var(--blue)"></i>Líquido promotora</span><span><i style="background:var(--red)"></i>Retención</span></div>
+  </div>
+  <div class="leg">
+   <div><b id="mBruto">$0</b><span>bruto total</span></div>
+   <div class="r"><b id="mRet">$0</b><span id="mRetL">retención 15,25 %</span></div>
+   <div><b id="mLiq2">$0</b><span>líquido total</span></div>
+  </div>
+ </div>
+</header>
+
+<section class="wrap jobs">
+ <article class="job">
+  <h3>Picker</h3>
+  <div class="v" id="pkLiq">$0</div>
+  <dl>
+   <dt>Días trabajados</dt><dd id="pkDias">0</dd>
+   <dt>Pedidos</dt><dd id="pkPed">0</dd>
+   <dt>SKUs</dt><dd id="pkSku">0</dd>
+   <dt>Promedio por día</dt><dd id="pkProm">$0</dd>
+   <dt class="sep"></dt>
+   <dt>Bruto</dt><dd id="pkBr">$0</dd>
+   <dt>Retención</dt><dd id="pkRt">$0</dd>
+   <dt>Líquido</dt><dd id="pkL">$0</dd>
+  </dl>
+ </article>
+ <article class="job pr">
+  <h3>Promotora</h3>
+  <div class="v" id="prLiq">$0</div>
+  <dl>
+   <dt>Días trabajados</dt><dd id="prDias">0</dd>
+   <dt>Valor por día</dt><dd id="prVal">$25.000</dd>
+   <dt>Bonos</dt><dd id="prBo">$0</dd>
+   <dt>&nbsp;</dt><dd>&nbsp;</dd>
+   <dt class="sep"></dt>
+   <dt>Bruto</dt><dd id="prBr">$0</dd>
+   <dt>Retención</dt><dd id="prRt">$0</dd>
+   <dt>Líquido</dt><dd id="prL">$0</dd>
+  </dl>
+ </article>
+</section>
+
+<section class="wrap days">
+ <h2>Bruto por día</h2>
+ <div id="dias"></div>
+ <div class="key"><span><i style="background:var(--ink)"></i>Picker</span><span><i style="background:var(--blue)"></i>Promotora</span><span>Toca un día para abrirlo.</span></div>
+</section>
+
+<section class="wrap sii">
+ <div class="lh"><h2>Para el SII</h2><button type="button" id="copiarMes">Copiar resumen</button></div>
+ <div class="scroll">
+ <table>
+  <thead><tr><th>Concepto</th><th>Picker</th><th>Promotora</th><th>Total</th></tr></thead>
+  <tbody id="tabla"></tbody>
+ </table>
+ </div>
+ <p class="note">Estimación con los días y pedidos anotados y las tarifas actuales. Cada uno emite (o le emiten) sus propias boletas, así que la retención de 15,25 % (tasa 2026) se calcula por separado para cada trabajo. El monto oficial es el de las boletas; compáralo con lo que aparece en el SII.</p>
+</section>
+</main>
+
+<section class="wrap cuenta" id="cuenta">
+ <h2>Cuenta</h2>
+ <p class="st"><i id="sync-dot" data-st="off"></i><span id="sync-txt">Conectando…</span></p>
+ <form class="row" id="sync-form" hidden>
+  <input name="email" type="email" placeholder="Correo" autocomplete="username" required aria-label="Correo">
+  <input name="password" type="password" placeholder="Contraseña" autocomplete="current-password" required aria-label="Contraseña">
+  <button class="big" type="submit">Iniciar sesión</button>
+ </form>
+ <div class="lh" id="sync-user" hidden><span id="sync-who"></span><button type="button" id="sync-logout">Cerrar sesión</button></div>
+ <p class="note">Todo se anota primero en este teléfono y se sube solo al servidor cuando hay conexión. Con la sesión iniciada, lo anotado aparece igual en cualquier otro dispositivo.</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/pocketbase@0.28.1/dist/pocketbase.umd.js"></script>
+<script src="../config.js"></script>
+<script src="sync.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

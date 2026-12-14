@@ -21,6 +21,9 @@ Para organizar las pichangas con los amigos. Una tabla con todos los jugadores d
 ### 💸 Dividir Gastos (`/dividir-gastos`)
 Para repartir los gastos de una juntada o un viaje. Cargás las personas y cada gasto (qué fue, cuánto, quién pagó y entre quiénes se divide) y muestra cuánto puso y cuánto le tocaba a cada uno, más la lista **más corta posible** de transferencias para quedar a mano (búsqueda exacta por subgrupos que suman cero). Se copia el resumen para WhatsApp o se comparte la juntada entera con un link (los datos viajan en el `#hash`, no pasan por ningún servidor). Es un **único archivo HTML** autocontenido; se guarda en el `localStorage`.
 
+### 🛒 Ganancia Picker (`/ganancia-picker`)
+Calculadora de ingresos para dos trabajos: **picker** de supermercado (pago por pedido normal o bipicking más un valor por SKU, distinto los domingos) y **promotora** (pago fijo por día, con calendario para marcar los días trabajados). La vista del mes separa cada trabajo y suma el total, con bruto, retención del SII (15,25 %) y líquido, barras por día y un resumen para copiar. Mantiene su propio diseño (blanco y negro con menta y azul), no el de `shared.css`. Se anota primero en el `localStorage` y, con sesión iniciada (colección `users`), se sincroniza con PocketBase: cada usuario ve solo lo suyo. Las colecciones `ganancia_dias` y `ganancia_ajustes` se crean con la migración de `ganancia-picker/pb_migrations/`.
+
 ### 🛡️ Camino a Doomsday (`/doomsday-timeline`)
 Orden cronológico interno de todo el UCM (pelis, series y especiales, más los universos aparte de Fox/Sony y las animaciones) para llegar a *Avengers: Doomsday* sin perderte nada. Tiene checklist con avance guardado en el navegador, filtros por prioridad (esencial / recomendado / opcional) y una cuenta regresiva en vivo al estreno.
 
@@ -44,6 +47,7 @@ personal-tools/
 │   └── styles.css
 ├── partidos-futbol/    # + css/ (estilos por sección)
 ├── dividir-gastos/     # un solo index.html autocontenido
+├── ganancia-picker/    # diseño propio + sync.js + pb_migrations/
 ├── doomsday-timeline/
 └── server-monitor/     # + js/
 ```
@@ -54,7 +58,7 @@ Monitor está partido en varios archivos de ~20–180 líneas dentro de `js/`, u
 
 ### `config.js`
 
-Define `PB_URL`, la dirección del servidor PocketBase que usan Doomsday y Monitor. Si cambia el túnel de ngrok, se edita solo ahí. Las apps que lo usan lo cargan con `<script src="../config.js">` antes de su `main.js`.
+Define `PB_URL`, la dirección del servidor PocketBase que usan Doomsday, Ganancia Picker y Monitor. Si cambia el túnel de ngrok, se edita solo ahí. Las apps que lo usan lo cargan con `<script src="../config.js">` antes de su `main.js`.
 
 ### `shared.css`
 

@@ -1,0 +1,232 @@
+{
+const $=id=>document.getElementById(id);
+const DEF={n:1490,b:1100,s:80,d:97,p:25000,r:15.25};
+const clp=v=>'$'+Math.round(v).toLocaleString('es-CL');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoy=()=>ymd(new Date());
+const load=(k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}};
+// cada día o tarifa que cambia queda marcado para subir a PocketBase (sync.js)
+const mark=k=>{const m=k.match(/^pk-(?:dia|pro)-(.+)$/);if(m)Sync.dia(m[1]);else if(k==='pk-tarifas')Sync.cfg()};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}mark(k)};
+const del=k=>{try{localStorage.removeItem(k)}catch(e){}mark(k)};
+const DS=['dom','lun','mar','mié','jue','vie','sáb'];
+const MS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const pct=v=>String(v).replace('.',',')+' %';
+
+let tarifas={...DEF,...load('pk-tarifas',{})};
+let job=load('pk-job','pick');
+let tipo='n',fecha=hoy(),dia,pro,borrado=null,undoT;
+
+const leer=()=>{dia=load('pk-dia-'+fecha,{pedidos:[],bono:0,modo:'auto'});pro=load('pk-pro-'+fecha,null)};
+const guardar=()=>save('pk-dia-'+fecha,dia);
+const fdate=f=>{const [y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d)};
+const domingoDe=(f,d)=>d.modo==='dom'?true:d.modo==='sem'?false:fdate(f).getDay()===0;
+const esDomingo=()=>domingoDe(fecha,dia);
+const rateSku=()=>esDomingo()?tarifas.d:tarifas.s;
+const valor=p=>(p.t==='b'?tarifas.b:tarifas.n)+p.k*rateSku();
+const proVal=p=>p&&p.on?(p.monto??tarifas.p)+(+p.bono||0):0;
+const resPick=(f,d)=>{
+ const r=domingoDe(f,d)?tarifas.d:tarifas.s,ps=d.pedidos||[];
+ const o={n:0,b:0,vn:0,vb:0,sku:0,vs:0,bono:+d.bono||0};
+ ps.forEach(p=>{if(p.t==='b'){o.b++;o.vb+=tarifas.b}else{o.n++;o.vn+=tarifas.n}o.sku+=p.k;o.vs+=p.k*r});
+ o.tot=o.vn+o.vb+o.vs+o.bono;return o;
+};
+
+function render(){
+ const pk=job==='pick';
+ $('jPick').setAttribute('aria-pressed',pk);$('jPro').setAttribute('aria-pressed',!pk);
+ $('pPick').hidden=!pk;$('pPro').hidden=pk;
+ $('tarifa').classList.toggle('pro',!pk);
+ pk?renderPick():renderPro();
+}
+function renderPick(){
+ const r=rateSku(),ps=dia.pedidos;
+ const sub=ps.reduce((a,p)=>a+valor(p),0),bono=+dia.bono||0;
+ $('total').textContent=clp(sub+bono);
+ $('tarifa').textContent=(esDomingo()?'Domingo':'Lunes a sábado')+' · '+clp(r)+' por SKU'+(bono?' · bono '+clp(bono):'');
+ $('s1').textContent=ps.length;$('s1l').textContent='pedidos';
+ $('s2').textContent=ps.reduce((a,p)=>a+p.k,0);$('s2l').textContent='SKUs';
+ $('s3').textContent=clp(ps.length?sub/ps.length:0);$('s3l').textContent='promedio por pedido';
+ $('lN').textContent=clp(tarifas.n);$('lB').textContent=clp(tarifas.b);
+ $('lista').innerHTML=ps.length?ps.map((p,i)=>`<li>
+  <span class="n">${i+1}</span>
+  <div><b>${p.t==='b'?'Bipicking':'Normal'}</b><small>${clp(p.t==='b'?tarifas.b:tarifas.n)} + ${p.k} × ${clp(r)}</small></div>
+  <div><span class="m">${clp(valor(p))}</span><input type="number" inputmode="numeric" min="0" value="${p.k}" data-i="${i}" aria-label="SKUs del pedido ${i+1}"></div>
+  <button type="button" class="x" data-del="${i}" aria-label="Eliminar pedido ${i+1}">×</button>
+ </li>`).join(''):'<div class="empty">Aún no hay pedidos este día.</div>';
+ preview();
+}
+function proMes(ym){
+ const [y,m]=ym.split('-').map(Number),nd=new Date(y,m,0).getDate(),out=[];
+ for(let i=1;i<=nd;i++){const f=ym+'-'+pad(i),p=load('pk-pro-'+f,null);out.push({f,i,p})}
+ return out;
+}
+function renderPro(){
+ const on=!!(pro&&pro.on),v=proVal(pro);
+ $('total').textContent=clp(v);
+ $('tarifa').textContent=on?'Día trabajado · '+clp(pro.monto??tarifas.p)+(+pro.bono?' · bono '+clp(pro.bono):''):'Día no trabajado';
+ $('proOn').setAttribute('aria-pressed',on);
+ $('proOn').textContent=on?'✓ Trabajó este día':'No trabajó este día · tocar para marcar';
+ $('proMonto').value=on?(pro.monto??tarifas.p):tarifas.p;
+ $('proBono').value=on&&+pro.bono?pro.bono:'';
+ $('proMonto').disabled=$('proBono').disabled=!on;
+ const ym=fecha.slice(0,7),ds=proMes(ym),w=ds.filter(o=>o.p&&o.p.on);
+ const bru=w.reduce((a,o)=>a+proVal(o.p),0);
+ $('s1').textContent=w.length;$('s1l').textContent='días este mes';
+ $('s2').textContent=clp(bru);$('s2l').textContent='bruto del mes';
+ $('s3').textContent=clp(bru*(1-tarifas.r/100));$('s3l').textContent='líquido del mes';
+ const [y,m]=ym.split('-').map(Number);
+ $('calT').textContent=MS[m-1]+' '+y;
+ const off=(new Date(y,m-1,1).getDay()+6)%7;
+ $('cal').innerHTML=['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')
+  +'<i></i>'.repeat(off)
+  +ds.map(o=>`<button type="button" data-f="${o.f}" class="${o.p&&o.p.on?'on':''}${o.f===fecha?' sel':''}" aria-pressed="${!!(o.p&&o.p.on)}" aria-label="${o.i} de ${MS[m-1]}">${o.i}</button>`).join('');
+}
+function toggleProDay(f){
+ const p=load('pk-pro-'+f,null);
+ if(p&&p.on)del('pk-pro-'+f);else save('pk-pro-'+f,{on:true,monto:tarifas.p,bono:0});
+ if(f===fecha)pro=load('pk-pro-'+f,null);
+}
+function preview(){
+ const k=parseInt($('skus').value,10);
+ $('prev').textContent=Number.isFinite(k)&&k>=0
+  ?'Este pedido te paga '+clp((tipo==='b'?tarifas.b:tarifas.n)+k*rateSku())
+  :'Ingresa los SKUs para ver cuánto te paga el pedido.';
+}
+function setTipo(t){tipo=t;$('tNormal').setAttribute('aria-pressed',t==='n');$('tBi').setAttribute('aria-pressed',t==='b');preview()}
+function syncConf(){
+ $('cN').value=tarifas.n;$('cB').value=tarifas.b;$('cS').value=tarifas.s;$('cD').value=tarifas.d;$('cP').value=tarifas.p;$('cR').value=tarifas.r;
+ $('bono').value=dia.bono||'';$('modo').value=dia.modo||'auto';
+}
+
+let mesSel=hoy().slice(0,7),mesRes=null;
+function calcMes(){
+ const [y,m]=mesSel.split('-').map(Number),nd=new Date(y,m,0).getDate(),dias=[];
+ const K={pkD:0,n:0,b:0,sku:0,pk:0,prD:0,prBo:0,pr:0};
+ for(let i=1;i<=nd;i++){
+  const f=mesSel+'-'+pad(i),d=load('pk-dia-'+f,null),p=load('pk-pro-'+f,null);
+  const pk=d&&((d.pedidos&&d.pedidos.length)||+d.bono)?resPick(f,d):null;
+  const pr=proVal(p);
+  if(pk){K.pkD++;K.n+=pk.n;K.b+=pk.b;K.sku+=pk.sku;K.pk+=pk.tot}
+  if(pr){K.prD++;K.prBo+=+p.bono||0;K.pr+=pr}
+  if(pk||pr)dias.push({f,pk:pk?pk.tot:0,pr,ped:pk?pk.n+pk.b:0,sku:pk?pk.sku:0});
+ }
+ const rt=v=>Math.round(v*tarifas.r/100);
+ K.pkR=rt(K.pk);K.prR=rt(K.pr);K.pkL=K.pk-K.pkR;K.prL=K.pr-K.prR;
+ K.br=K.pk+K.pr;K.rt=K.pkR+K.prR;K.liq=K.pkL+K.prL;
+ return {y,m,dias,...K};
+}
+function renderMes(){
+ const R=mesRes=calcMes(),pr=pct(tarifas.r),t=(id,v)=>$(id).textContent=v;
+ t('mLiq',clp(R.liq));t('mLiq2',clp(R.liq));t('mBruto',clp(R.br));t('mRet','−'+clp(R.rt));t('mRetL','retención '+pr);
+ const tot=R.br||1;
+ $('bPk').style.width=R.pkL/tot*100+'%';$('bPr').style.width=R.prL/tot*100+'%';$('bRt').style.width=R.rt/tot*100+'%';
+ t('pkLiq',clp(R.pkL));t('pkDias',R.pkD);t('pkPed',(R.n+R.b)+' ('+R.n+' normal · '+R.b+' bipicking)');t('pkSku',R.sku);
+ t('pkProm',clp(R.pkD?R.pk/R.pkD:0));t('pkBr',clp(R.pk));t('pkRt','−'+clp(R.pkR));t('pkL',clp(R.pkL));
+ t('prLiq',clp(R.prL));t('prDias',R.prD);t('prVal',clp(tarifas.p));t('prBo',clp(R.prBo));
+ t('prBr',clp(R.pr));t('prRt','−'+clp(R.prR));t('prL',clp(R.prL));
+ const max=Math.max(1,...R.dias.map(o=>o.pk+o.pr));
+ $('dias').innerHTML=R.dias.length?R.dias.map(o=>{const d=fdate(o.f),s=o.pk+o.pr;return `<button type="button" class="d" data-f="${o.f}" data-j="${o.pk?'pick':'pro'}">
+  <span>${DS[d.getDay()]} ${d.getDate()}</span>
+  <span class="t" style="width:${Math.max(3,s/max*100)}%"><i style="background:var(--ink);width:${o.pk/s*100}%"></i><i style="background:var(--blue);width:${o.pr/s*100}%"></i></span>
+  <span><em>${clp(s)}</em><small>${[o.pk?o.ped+' ped':'',o.pr?'promotora':''].filter(Boolean).join(' · ')}</small></span></button>`}).join('')
+  :'<div class="empty">No hay nada anotado en '+MS[R.m-1]+'.</div>';
+ const rows=[['Días trabajados',R.pkD,R.prD,'—'],['Bruto',clp(R.pk),clp(R.pr),clp(R.br)],['Retención '+pr,'−'+clp(R.pkR),'−'+clp(R.prR),'−'+clp(R.rt)],['Líquido',clp(R.pkL),clp(R.prL),clp(R.liq)]];
+ $('tabla').innerHTML=rows.map((r,i)=>`<tr class="${i===2?'r':i===3?'f':''}">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+
+function route(){
+ const mes=location.hash==='#mes';
+ $('vDia').hidden=mes;$('vMes').hidden=!mes;
+ $('tabDia').removeAttribute('aria-current');$('tabMes').removeAttribute('aria-current');
+ $(mes?'tabMes':'tabDia').setAttribute('aria-current','page');
+ if(mes)renderMes();else render();
+ window.scrollTo(0,0);
+}
+
+$('fecha').value=fecha;$('mes').value=mesSel;leer();syncConf();route();
+addEventListener('hashchange',route);
+
+const setJob=j=>{job=j;save('pk-job',j);render()};
+$('jPick').onclick=()=>setJob('pick');
+$('jPro').onclick=()=>setJob('pro');
+$('tNormal').onclick=()=>setTipo('n');
+$('tBi').onclick=()=>setTipo('b');
+$('skus').oninput=preview;
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const k=parseInt($('skus').value,10);
+ if(!Number.isFinite(k)||k<0){$('skus').focus();return}
+ dia.pedidos.push({t:tipo,k});guardar();
+ $('skus').value='';render();$('skus').focus();
+};
+$('lista').oninput=e=>{
+ const i=e.target.dataset.i;if(i==null)return;
+ const k=parseInt(e.target.value,10);if(!Number.isFinite(k)||k<0)return;
+ dia.pedidos[i].k=k;guardar();
+ const li=e.target.closest('li'),r=rateSku(),p=dia.pedidos[i];
+ li.querySelector('.m').textContent=clp(valor(p));
+ li.querySelector('small').textContent=clp(p.t==='b'?tarifas.b:tarifas.n)+' + '+k+' × '+clp(r);
+ const ps=dia.pedidos,sub=ps.reduce((a,q)=>a+valor(q),0);
+ $('total').textContent=clp(sub+(+dia.bono||0));
+ $('s2').textContent=ps.reduce((a,q)=>a+q.k,0);
+ $('s3').textContent=clp(sub/ps.length);
+};
+$('lista').onclick=e=>{
+ const i=e.target.dataset.del;if(i==null)return;
+ borrado={i:+i,p:dia.pedidos.splice(+i,1)[0]};guardar();render();
+ $('undo').style.display='flex';clearTimeout(undoT);
+ undoT=setTimeout(()=>{$('undo').style.display='none';borrado=null},6000);
+};
+$('undoBtn').onclick=()=>{
+ if(!borrado)return;dia.pedidos.splice(borrado.i,0,borrado.p);borrado=null;
+ guardar();render();$('undo').style.display='none';
+};
+$('fecha').onchange=()=>{fecha=$('fecha').value||hoy();leer();syncConf();render()};
+$('proOn').onclick=()=>{toggleProDay(fecha);render()};
+$('proMonto').oninput=()=>{if(!pro)return;const v=parseFloat($('proMonto').value);if(Number.isFinite(v)&&v>=0){pro.monto=v;save('pk-pro-'+fecha,pro);$('total').textContent=clp(proVal(pro))}};
+$('proMonto').onchange=$('proBono').onchange=()=>render();
+$('proBono').oninput=()=>{if(!pro)return;pro.bono=parseFloat($('proBono').value)||0;save('pk-pro-'+fecha,pro);$('total').textContent=clp(proVal(pro))};
+$('cal').onclick=e=>{
+ const b=e.target.closest('[data-f]');if(!b)return;
+ const f=b.dataset.f;
+ if(f!==fecha){fecha=f;$('fecha').value=f;leer();syncConf()}
+ toggleProDay(f);render();
+};
+[['cN','n'],['cB','b'],['cS','s'],['cD','d'],['cP','p'],['cR','r']].forEach(([id,k])=>{
+ $(id).oninput=()=>{const v=parseFloat($(id).value);if(Number.isFinite(v)&&v>=0){tarifas[k]=v;save('pk-tarifas',tarifas);render()}};
+});
+$('bono').oninput=()=>{dia.bono=parseFloat($('bono').value)||0;guardar();render()};
+$('modo').onchange=()=>{dia.modo=$('modo').value;guardar();render()};
+$('reset').onclick=()=>{tarifas={...DEF};save('pk-tarifas',tarifas);syncConf();render()};
+let confirmar=false;
+$('borrar').onclick=()=>{
+ if(!confirmar){confirmar=true;$('borrar').textContent='¿Seguro? Toca de nuevo';setTimeout(()=>{confirmar=false;$('borrar').textContent='Borrar pedidos de este día'},4000);return}
+ confirmar=false;$('borrar').textContent='Borrar pedidos de este día';
+ dia.pedidos=[];guardar();render();
+};
+const copiar=async(btn,txt)=>{
+ try{await navigator.clipboard.writeText(txt);btn.textContent='¡Copiado!'}catch(e){btn.textContent='No se pudo copiar'}
+ setTimeout(()=>btn.textContent='Copiar resumen',2000);
+};
+$('copiar').onclick=()=>{
+ const ps=dia.pedidos,sub=ps.reduce((a,p)=>a+valor(p),0),bono=+dia.bono||0;
+ copiar($('copiar'),`Picker ${fecha}\nPedidos: ${ps.length} (${ps.filter(p=>p.t==='n').length} normal, ${ps.filter(p=>p.t==='b').length} bipicking)\nSKUs: ${ps.reduce((a,p)=>a+p.k,0)} a ${clp(rateSku())}\n${bono?'Bono: '+clp(bono)+'\n':''}Total: ${clp(sub+bono)}`);
+};
+$('mes').onchange=()=>{mesSel=$('mes').value||hoy().slice(0,7);renderMes()};
+$('dias').onclick=e=>{
+ const b=e.target.closest('[data-f]');if(!b)return;
+ fecha=b.dataset.f;$('fecha').value=fecha;leer();syncConf();job=b.dataset.j;save('pk-job',job);location.hash='dia';
+};
+$('copiarMes').onclick=()=>{
+ const R=mesRes||calcMes(),p=pct(tarifas.r);
+ copiar($('copiarMes'),`Resumen ${MS[R.m-1]} ${R.y}\n\nPICKER (${R.pkD} días, ${R.n+R.b} pedidos, ${R.sku} SKUs)\nBruto: ${clp(R.pk)}\nRetención ${p}: −${clp(R.pkR)}\nLíquido: ${clp(R.pkL)}\n\nPROMOTORA (${R.prD} días)\nBruto: ${clp(R.pr)}\nRetención ${p}: −${clp(R.prR)}\nLíquido: ${clp(R.prL)}\n\nTOTAL\nBruto: ${clp(R.br)}\nRetención: −${clp(R.rt)}\nLíquido: ${clp(R.liq)}`);
+};
+
+// lo que llega del servidor reemplaza la copia local: se vuelve a leer y pintar
+Sync.init({onPull(){
+ tarifas={...DEF,...load('pk-tarifas',{})};leer();syncConf();
+ if(location.hash==='#mes')renderMes();else render();
+}});
+}

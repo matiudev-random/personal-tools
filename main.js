@@ -24,6 +24,15 @@ const TOOLS = [
     quick:  "Gastos",
   },
   {
+    title:  "Ganancia Picker",
+    desc:   "Pedidos y SKUs del día como picker, días de promotora y el resumen del mes con la retención del SII.",
+    icon:   "cart",
+    tag:    "Finanzas",
+    href:   "ganancia-picker/index.html",
+    status: "active",
+    quick:  "Ganancia",
+  },
+  {
     title:  "Camino a Doomsday",
     desc:   "Orden cronológico de todo el UCM (y sus universos aparte) para llegar a Avengers: Doomsday sin perderte nada.",
     icon:   "shield",
@@ -50,6 +59,7 @@ const ICONS = {
   shield:   '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   server:   '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',
   wallet:   '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  cart:     '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   home:     '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   arrow:    '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
   tool:     '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
