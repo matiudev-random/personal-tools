@@ -34,6 +34,7 @@
   <div>
    <div class="num total" id="total">$0</div>
    <span class="tag" id="tarifa">Lunes a sábado · $80 por SKU</span>
+   <p class="frase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span id="frase"></span></p>
   </div>
   <div class="stats">
    <div><b id="s1">0</b><span id="s1l">pedidos</span></div>
@@ -116,6 +117,19 @@
  </div>
 </header>
 
+<section class="wrap sobre">
+ <button type="button" class="sb-cerrado" id="sobreAbrir">
+  <svg class="env" viewBox="0 0 56 42" aria-hidden="true"><rect x="2" y="2" width="52" height="38" rx="5"/><path d="M3 4l25 19L53 4"/><path class="h" d="M28 21c-2.5-2-5-3.2-5-5.6a2.6 2.6 0 0 1 5-1 2.6 2.6 0 0 1 5 1c0 2.4-2.5 3.6-5 5.6z"/></svg>
+  <span><b id="sobreTit">Tienes una nota de diciembre</b><small id="sobreSub">Toca para abrirla</small></span>
+ </button>
+ <article class="sb-abierto" id="sobreCarta" hidden>
+  <p class="sb-et"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span id="sobreEt">Una nota para ti · diciembre</span></p>
+  <p class="sb-txt" id="sobreTxt"></p>
+  <p class="sb-firma" id="sobreFirma"></p>
+  <button type="button" id="sobreGuardar">Guardar la nota</button>
+ </article>
+</section>
+
 <section class="wrap jobs">
  <article class="job">
   <h3>Picker</h3>
@@ -180,6 +194,7 @@
 <script src="https://cdn.jsdelivr.net/npm/pocketbase@0.28.1/dist/pocketbase.umd.js"></script>
 <script src="../config.js"></script>
 <script src="sync.js"></script>
+<script src="frases.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

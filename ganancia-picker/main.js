@@ -33,8 +33,27 @@ const resPick=(f,d)=>{
  o.tot=o.vn+o.vb+o.vs+o.bono;return o;
 };
 
+/* ── Frases para ella (frases.js) ──
+   Frase del día: elegida por la fecha, así es la misma en todos los dispositivos.
+   Sobre del mes: la nota del mes; se recuerda en este teléfono si ya la abrió. */
+const diaDelAno=f=>{const d=fdate(f);return Math.round((d-new Date(d.getFullYear(),0,1))/864e5)};
+const fraseDe=f=>typeof FRASES_DIA!=='undefined'&&FRASES_DIA.length?FRASES_DIA[(diaDelAno(f)+fdate(f).getFullYear())%FRASES_DIA.length]:'';
+let sobreAbierto=false;
+function renderSobre(){
+ const ok=typeof NOTAS_MES!=='undefined'&&NOTAS_MES.length;
+ document.querySelector('.sobre').hidden=!ok;if(!ok)return;
+ const [y,m]=mesSel.split('-').map(Number),mes=MS[m-1],leida=load('pk-sobre-'+mesSel,false);
+ $('sobreAbrir').hidden=sobreAbierto;$('sobreCarta').hidden=!sobreAbierto;
+ $('sobreTit').textContent=(leida?'Tu nota de ':'Tienes una nota de ')+mes;
+ $('sobreSub').textContent=leida?'Toca para volver a leerla':'Toca para abrirla';
+ $('sobreEt').textContent='Una nota para ti · '+mes;
+ $('sobreTxt').textContent=NOTAS_MES[(m-1)%NOTAS_MES.length];
+ $('sobreFirma').textContent=typeof FIRMA!=='undefined'?FIRMA:'';
+}
+
 function render(){
  const pk=job==='pick';
+ $('frase').textContent=fraseDe(fecha);
  $('jPick').setAttribute('aria-pressed',pk);$('jPro').setAttribute('aria-pressed',!pk);
  $('pPick').hidden=!pk;$('pPro').hidden=pk;
  $('tarifa').classList.toggle('pro',!pk);
@@ -118,6 +137,7 @@ function calcMes(){
  return {y,m,dias,...K};
 }
 function renderMes(){
+ renderSobre();
  const R=mesRes=calcMes(),pr=pct(tarifas.r),t=(id,v)=>$(id).textContent=v;
  t('mLiq',clp(R.liq));t('mLiq2',clp(R.liq));t('mBruto',clp(R.br));t('mRet','−'+clp(R.rt));t('mRetL','retención '+pr);
  const tot=R.br||1;
@@ -214,7 +234,9 @@ $('copiar').onclick=()=>{
  const ps=dia.pedidos,sub=ps.reduce((a,p)=>a+valor(p),0),bono=+dia.bono||0;
  copiar($('copiar'),`Picker ${fecha}\nPedidos: ${ps.length} (${ps.filter(p=>p.t==='n').length} normal, ${ps.filter(p=>p.t==='b').length} bipicking)\nSKUs: ${ps.reduce((a,p)=>a+p.k,0)} a ${clp(rateSku())}\n${bono?'Bono: '+clp(bono)+'\n':''}Total: ${clp(sub+bono)}`);
 };
-$('mes').onchange=()=>{mesSel=$('mes').value||hoy().slice(0,7);renderMes()};
+$('mes').onchange=()=>{mesSel=$('mes').value||hoy().slice(0,7);sobreAbierto=false;renderMes()};
+$('sobreAbrir').onclick=()=>{sobreAbierto=true;try{localStorage.setItem('pk-sobre-'+mesSel,'true')}catch(e){}renderSobre();$('sobreGuardar').focus()};
+$('sobreGuardar').onclick=()=>{sobreAbierto=false;renderSobre();$('sobreAbrir').focus()};
 $('dias').onclick=e=>{
  const b=e.target.closest('[data-f]');if(!b)return;
  fecha=b.dataset.f;$('fecha').value=fecha;leer();syncConf();job=b.dataset.j;save('pk-job',job);location.hash='dia';
