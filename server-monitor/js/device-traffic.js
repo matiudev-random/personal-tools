@@ -15,7 +15,7 @@ async function loadDevice() {
   const items = [];
   if (d.battery) {
     const b = d.battery;
-    const charging = /CHARGING|FULL/i.test(b.status || "") || (b.plugged && b.plugged !== "UNPLUGGED");
+    const charging = /^(CHARGING|FULL)$/i.test(b.status || "") || b.plugged === "AC";
     const lvl = b.percent < 20 && !charging ? "bad" : b.percent < 40 && !charging ? "warn" : "good";
     items.push(metric("Batería", `${b.percent}%`, charging ? "cargando" : "sin cargar", lvl, b.percent));
     if (b.temp != null) items.push(metric("Temperatura", `${Number(b.temp).toFixed(1).replace(".", ",")} °C`, b.temp >= 45 ? "muy alta" : b.temp >= 40 ? "alta" : "normal", b.temp >= 45 ? "bad" : b.temp >= 40 ? "warn" : "good"));
