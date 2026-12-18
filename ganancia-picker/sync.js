@@ -179,11 +179,6 @@ const Sync = (() => {
       pb = new PocketBase(PB_URL);
       pb.authStore.storageKey = "ganancia_auth"; // la sesión se lee de esta clave en cada uso
       pb.autoCancellation(false);
-      // ngrok muestra una página de aviso en vez de la respuesta si no va este header
-      pb.beforeSend = (u, options) => {
-        options.headers = Object.assign({}, options.headers, { "ngrok-skip-browser-warning": "1" });
-        return { url: u, options };
-      };
     }
 
     els.form.addEventListener("submit", async e => {

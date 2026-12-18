@@ -28,10 +28,6 @@ function makeClient() {
   }
   const client = new PocketBase(PB_URL, new SessionStore());
   client.autoCancellation(false);
-  client.beforeSend = (u, options) => {
-    options.headers = Object.assign({}, options.headers, { "ngrok-skip-browser-warning": "1" });
-    return { url: u, options };
-  };
   return client;
 }
 

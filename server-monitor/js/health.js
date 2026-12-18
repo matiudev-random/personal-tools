@@ -18,7 +18,6 @@ async function checkHealth() {
 
   try {
     const r = await fetch(`${PB_URL}/api/health`, {
-      headers: { "ngrok-skip-browser-warning": "1" },
       cache: "no-store",
       signal: ctrl.signal,
     });
@@ -28,14 +27,14 @@ async function checkHealth() {
     if (r.ok && body && body.code === 200) {
       res = { ...res, ok: true, ms, reason: "PocketBase responde bien" };
     } else if (!body) {
-      res.reason = `Respondió algo que no es PocketBase (HTTP ${r.status}). Revisa ngrok.`;
+      res.reason = `Respondió algo que no es PocketBase (HTTP ${r.status}). Revisa el túnel de Cloudflare.`;
     } else {
       res.reason = `PocketBase respondió con error (HTTP ${r.status})`;
     }
   } catch (e) {
     if (!navigator.onLine) res = { ...res, offline: true, reason: "Este dispositivo está sin internet" };
     else if (e.name === "AbortError") res.reason = `No respondió en ${TIMEOUT / 1000} s`;
-    else res.reason = "Sin respuesta: el teléfono, PocketBase o ngrok están apagados";
+    else res.reason = "Sin respuesta: el teléfono, PocketBase o el túnel (cloudflared) están apagados";
   } finally {
     clearTimeout(timer);
     checking = false;

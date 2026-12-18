@@ -29,7 +29,9 @@ Orden cronológico interno de todo el UCM (pelis, series y especiales, más los 
 
 
 ### 📡 Monitor (`/server-monitor`)
-Panel del servidor casero (Termux + PocketBase + ngrok). Sin login muestra si el servidor está arriba, con latencia e historial de 7 días y aviso tras fallos seguidos. Con login de superusuario muestra logs, accesos fallidos, revisión de seguridad, colecciones y backups. La sesión de admin vive solo en `sessionStorage`.
+Panel del servidor casero **PhoneBox** (Poco X3 Pro con Linux Nura + PocketBase, publicado con Cloudflare Tunnel en `https://api.matiudev.cl`). Sin login muestra si el servidor está arriba, con latencia e historial de 7 días y aviso tras fallos seguidos. Con login de superusuario muestra logs, accesos fallidos, revisión de seguridad, colecciones, backups y la tarjeta **Teléfono**: batería, temperatura de batería y CPU, RAM, disco, carga y el estado de los servicios del servidor (base de datos, notificaciones PWA y acceso externo). La sesión de admin vive solo en `sessionStorage`.
+
+La tarjeta Teléfono necesita el hook `server-monitor/pb_hooks/monitor.pb.js` instalado en `/var/lib/pocketbase/pb_hooks/` del servidor (lee `/sys` y `/proc` de Linux; la ruta es `GET /api/monitor/device`, solo superusuarios). Hasta diciembre de 2026 el servidor era Termux + ngrok y el hook usaba Termux:API; esa versión quedó en el historial de git.
 
 ---
 
@@ -58,7 +60,7 @@ Monitor está partido en varios archivos de ~20–180 líneas dentro de `js/`, u
 
 ### `config.js`
 
-Define `PB_URL`, la dirección del servidor PocketBase que usan Doomsday, Ganancia Picker y Monitor. Si cambia el túnel de ngrok, se edita solo ahí. Las apps que lo usan lo cargan con `<script src="../config.js">` antes de su `main.js`.
+Define `PB_URL`, la dirección del servidor PocketBase que usan Doomsday, Ganancia Picker y Monitor: `https://api.matiudev.cl`. Si cambia, se edita solo ahí. Las apps que lo usan lo cargan con `<script src="../config.js">` antes de su `main.js`.
 
 ### `shared.css`
 

@@ -36,10 +36,10 @@ async function loadSecurity() {
     ? { lvl: "good", t: "Límite de peticiones activado", d: "Frena los ataques de fuerza bruta contra los inicios de sesión." }
     : { lvl: "bad", t: "Límite de peticiones desactivado", d: "Cualquiera puede probar contraseñas sin freno. Actívalo en Settings → Application → Rate limiting." });
 
-  // 3. IP real detrás de ngrok
+  // 3. IP real detrás del túnel de Cloudflare
   const proxyHeader = health?.data?.possibleProxyHeader;
   const trusted = settings.trustedProxy?.headers || [];
-  if (proxyHeader && !trusted.length) checks.push({ lvl: "warn", t: "Los logs no ven la IP real", d: `Todo llega desde ngrok, así que los logs y el límite de peticiones ven la misma IP para todos. En Settings → Application → User IP proxy headers agrega <code>${esc(proxyHeader)}</code>.` });
+  if (proxyHeader && !trusted.length) checks.push({ lvl: "warn", t: "Los logs no ven la IP real", d: `Todo llega por el túnel de Cloudflare, así que los logs y el límite de peticiones ven la misma IP para todos. En Settings → Application → User IP proxy headers agrega <code>${esc(proxyHeader)}</code>.` });
   else if (trusted.length) checks.push({ lvl: "good", t: "IP real de las visitas", d: `Se lee desde <code>${esc(trusted.join(", "))}</code>.` });
 
   // 4. MFA para el panel admin

@@ -1,8 +1,8 @@
 /* ─────────────────────────────────────────
-   MONITOR — servidor casero (Termux + PocketBase + ngrok)
+   MONITOR — servidor casero PhoneBox (Linux Nura + PocketBase + Cloudflare Tunnel)
    · Estado público: /api/health cada 30 s, sin login.
    · Panel admin: logs, accesos fallidos, revisión de seguridad,
-     colecciones, backups y datos del teléfono (hook opcional).
+     colecciones, backups, datos del teléfono y servicios (hook monitor.pb.js).
 ───────────────────────────────────────── */
 const CHECK_EVERY = 30 * 1000;        // cada cuánto revisar
 const TIMEOUT = 8000;                 // sin respuesta en 8 s = caído

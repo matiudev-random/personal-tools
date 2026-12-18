@@ -1,4 +1,4 @@
-/* Teléfono (necesita el hook pb_hooks/monitor.pb.js) */
+/* Teléfono y servicios del servidor PhoneBox (necesita el hook pb_hooks/monitor.pb.js) */
 async function loadDevice() {
   const title = "Teléfono";
   let d;
@@ -6,7 +6,7 @@ async function loadDevice() {
   catch (err) {
     if (err.status === 404) {
       $("device-card").innerHTML = `<div class="card-head"><h3>${title}</h3><span class="pill neutral">sin hook</span></div>
-        <p class="row-sub">Para ver batería, temperatura, RAM y espacio libre, copia <code>monitor.pb.js</code> en la carpeta <code>pb_hooks</code> (al lado de <code>pb_data</code>) y reinicia PocketBase. Para la batería, instala también la app <b>Termux:API</b> y ejecuta <code>pkg install termux-api</code>.</p>`;
+        <p class="row-sub">Para ver batería, temperatura, RAM, disco y servicios, instala <code>server-monitor/pb_hooks/monitor.pb.js</code> en <code>/var/lib/pocketbase/pb_hooks/</code> del servidor (PocketBase se reinicia solo).</p>`;
       return;
     }
     if (err.status === 401 || err.status === 403) throw err;
@@ -20,6 +20,7 @@ async function loadDevice() {
     items.push(metric("Batería", `${b.percent}%`, charging ? "cargando" : "sin cargar", lvl, b.percent));
     if (b.temp != null) items.push(metric("Temperatura", `${Number(b.temp).toFixed(1).replace(".", ",")} °C`, b.temp >= 45 ? "muy alta" : b.temp >= 40 ? "alta" : "normal", b.temp >= 45 ? "bad" : b.temp >= 40 ? "warn" : "good"));
   }
+  if (d.cpuTemp != null) items.push(metric("CPU", `${Number(d.cpuTemp).toFixed(1).replace(".", ",")} °C`, d.cpuTemp >= 75 ? "muy caliente" : d.cpuTemp >= 65 ? "caliente" : "normal", d.cpuTemp >= 75 ? "bad" : d.cpuTemp >= 65 ? "warn" : "good"));
   if (d.uptimeSec != null) items.push(metric("Encendido", duration(d.uptimeSec * 1000), "desde el último reinicio"));
   if (d.memTotalMB) {
     const used = 1 - d.memAvailMB / d.memTotalMB;
@@ -30,9 +31,14 @@ async function loadDevice() {
     items.push(metric("Espacio libre", d.diskFreeMB >= 1024 ? `${(d.diskFreeMB / 1024).toFixed(1).replace(".", ",")} GB` : `${fmtN(d.diskFreeMB)} MB`, `${Math.round(free * 100)}% del total`, free < .05 ? "bad" : free < .12 ? "warn" : "good", free * 100));
   }
   if (d.load) items.push(metric("Carga CPU", d.load[0].toFixed(2).replace(".", ","), "promedio 1 min"));
-  const noBat = !d.battery ? `<p class="hint">Sin datos de batería: instala la app Termux:API y <code>pkg install termux-api</code>.</p>` : "";
+  const noBat = !d.battery ? `<p class="hint">Sin datos de batería: el hook no encontró <code>/sys/class/power_supply/qcom-battery</code>.</p>` : "";
+  // Servicios del servidor (uno por función): verde = active
+  const svc = (d.services || []).map(s => {
+    const lvl = s.state === "active" ? "good" : /activating|reloading/.test(s.state) ? "warn" : "bad";
+    return `<span class="pill ${lvl}" title="${esc(s.name)}.service: ${esc(s.state)}">${lvl === "good" ? "●" : "○"} ${esc(s.label)}</span>`;
+  }).join(" ");
   $("device-card").innerHTML = `<div class="card-head"><h3>${title}</h3><span class="card-meta">${hhmm(Date.now())}</span></div>
-    <div class="metrics">${items.join("")}</div>${noBat}`;
+    <div class="metrics">${items.join("")}</div>${svc ? `<p class="row-sub">Servicios: ${svc}</p>` : ""}${noBat}`;
 }
 
 function metric(label, value, sub, level, bar) {

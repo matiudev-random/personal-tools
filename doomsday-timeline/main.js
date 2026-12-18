@@ -41,7 +41,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 ───────────────────────────────────────── */
 function render() {
   if (!DATA.length) {
-    list.innerHTML = `<p class="empty">${loadFailed ? "No se pudo cargar la lista. Revisa que PocketBase y ngrok estén corriendo en el teléfono." : "Cargando lista…"}</p>`;
+    list.innerHTML = `<p class="empty">${loadFailed ? "No se pudo cargar la lista. Revisa en el Monitor que el servidor esté arriba." : "Cargando lista…"}</p>`;
     document.getElementById("total").textContent = 0;
     return;
   }
@@ -103,11 +103,6 @@ function updateStatus(msg) {
 function connect(url) {
   pb = new PocketBase(url);
   pb.autoCancellation(false);
-  // ngrok muestra una página de aviso en vez de la respuesta si no va este header
-  pb.beforeSend = (u, options) => {
-    options.headers = Object.assign({}, options.headers, { "ngrok-skip-browser-warning": "1" });
-    return { url: u, options };
-  };
 }
 
 async function fetchRemote() {
