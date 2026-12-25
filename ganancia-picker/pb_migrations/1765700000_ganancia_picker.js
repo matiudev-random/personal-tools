@@ -6,7 +6,9 @@
   se aplica solo una vez. Cada usuario ve y edita únicamente sus propios registros.
 
   ganancia_dias     → un registro por usuario y fecha
-                      pedidos: [{t:"n"|"b", k:SKUs}], bono, modo (auto/sem/dom),
+                      pedidos: [{t:"n"|"b", k:SKUs, v, s, d, x}] con el precio
+                      congelado: v pedido, s/d SKU semana/domingo, x bono;
+                      bono (único del día, antiguo), modo (auto/sem/dom),
                       pro: {on, monto, bono} o null si no trabajó de promotora
   ganancia_ajustes  → un registro por usuario con las tarifas {n,b,s,d,p,r}
 */
