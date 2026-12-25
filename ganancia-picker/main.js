@@ -1,6 +1,10 @@
 {
 const $=id=>document.getElementById(id);
-const DEF={n:1490,b:1100,s:80,d:97,p:25000,r:15.25};
+// b: un bipicking son 2 pedidos de $1.100
+const DEF={n:1490,b:2200,s:80,d:97,p:25000,r:15.25};
+// Pedidos anotados antes de que cada uno guardara su precio: valen las tarifas de ese
+// entonces. No cambiar, aunque cambie DEF: alteraría los registros antiguos.
+const ANTES={v:{n:1490,b:2200},s:80,d:97};
 const clp=v=>'$'+Math.round(v).toLocaleString('es-CL');
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -18,19 +22,31 @@ let tarifas={...DEF,...load('pk-tarifas',{})};
 let job=load('pk-job','pick');
 let tipo='n',fecha=hoy(),dia,pro,borrado=null,undoT;
 
-const leer=()=>{dia=load('pk-dia-'+fecha,{pedidos:[],bono:0,modo:'auto'});pro=load('pk-pro-'+fecha,null)};
+const leer=()=>{dia=load('pk-dia-'+fecha,{pedidos:[],bono:0,modo:'auto'});dia.bp=bonoPed(dia);pro=load('pk-pro-'+fecha,null)};
+// bono por pedido del día: vive en cada pedido (x); dia.bp lo recuerda mientras no hay pedidos
+const bonoPed=d=>d.pedidos&&d.pedidos.length?+d.pedidos[d.pedidos.length-1].x||0:+d.bp||0;
 const guardar=()=>save('pk-dia-'+fecha,dia);
 const fdate=f=>{const [y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d)};
 const domingoDe=(f,d)=>d.modo==='dom'?true:d.modo==='sem'?false:fdate(f).getDay()===0;
 const esDomingo=()=>domingoDe(fecha,dia);
 const rateSku=()=>esDomingo()?tarifas.d:tarifas.s;
-const valor=p=>(p.t==='b'?tarifas.b:tarifas.n)+p.k*rateSku();
+/* Cada pedido lleva congelado su precio al agregarlo: v (pedido), s y d (SKU lun–sáb y
+   domingo) y x (bono). Cambiar las tarifas solo afecta a los pedidos que se agreguen después. */
+const nuevoPedido=(t,k)=>({t,k,v:t==='b'?tarifas.b:tarifas.n,s:tarifas.s,d:tarifas.d,x:dia.bp});
+const baseDe=p=>p.v??ANTES.v[p.t==='b'?'b':'n'];
+const skuDe=(p,dom)=>dom?p.d??ANTES.d:p.s??ANTES.s;
+// un bipicking son 2 pedidos: lleva el bono dos veces
+const bonoDe=p=>(+p.x||0)*(p.t==='b'?2:1);
+const valorEn=(p,dom)=>baseDe(p)+bonoDe(p)+p.k*skuDe(p,dom);
+const valor=p=>valorEn(p,esDomingo());
+const detalle=p=>clp(baseDe(p))+(bonoDe(p)?' + bono '+clp(bonoDe(p)):'')+' + '+p.k+' × '+clp(skuDe(p,esDomingo()));
+// valor por SKU de los pedidos del día; sin pedidos, el de la tarifa actual
+const skuDia=()=>[...new Set(dia.pedidos.length?dia.pedidos.map(p=>skuDe(p,esDomingo())):[rateSku()])].map(clp).join(' / ');
 const proVal=p=>p&&p.on?(p.monto??tarifas.p)+(+p.bono||0):0;
 const resPick=(f,d)=>{
- const r=domingoDe(f,d)?tarifas.d:tarifas.s,ps=d.pedidos||[];
- const o={n:0,b:0,vn:0,vb:0,sku:0,vs:0,bono:+d.bono||0};
- ps.forEach(p=>{if(p.t==='b'){o.b++;o.vb+=tarifas.b}else{o.n++;o.vn+=tarifas.n}o.sku+=p.k;o.vs+=p.k*r});
- o.tot=o.vn+o.vb+o.vs+o.bono;return o;
+ const dom=domingoDe(f,d),o={n:0,b:0,sku:0,tot:+d.bono||0};
+ (d.pedidos||[]).forEach(p=>{p.t==='b'?o.b++:o.n++;o.sku+=p.k;o.tot+=valorEn(p,dom)});
+ return o;
 };
 
 /* ── Frases para ella (frases.js) ──
@@ -60,17 +76,17 @@ function render(){
  pk?renderPick():renderPro();
 }
 function renderPick(){
- const r=rateSku(),ps=dia.pedidos;
+ const ps=dia.pedidos;
  const sub=ps.reduce((a,p)=>a+valor(p),0),bono=+dia.bono||0;
  $('total').textContent=clp(sub+bono);
- $('tarifa').textContent=(esDomingo()?'Domingo':'Lunes a sábado')+' · '+clp(r)+' por SKU'+(bono?' · bono '+clp(bono):'');
+ $('tarifa').textContent=(esDomingo()?'Domingo':'Lunes a sábado')+' · '+skuDia()+' por SKU'+(dia.bp?' · bono '+clp(dia.bp)+' por pedido':'')+(bono?' · bono del día '+clp(bono):'');
  $('s1').textContent=ps.length;$('s1l').textContent='pedidos';
  $('s2').textContent=ps.reduce((a,p)=>a+p.k,0);$('s2l').textContent='SKUs';
  $('s3').textContent=clp(ps.length?sub/ps.length:0);$('s3l').textContent='promedio por pedido';
- $('lN').textContent=clp(tarifas.n);$('lB').textContent=clp(tarifas.b);
+ $('lN').textContent=clp(tarifas.n+dia.bp);$('lB').textContent=clp(tarifas.b+2*dia.bp);
  $('lista').innerHTML=ps.length?ps.map((p,i)=>`<li>
   <span class="n">${i+1}</span>
-  <div><b>${p.t==='b'?'Bipicking':'Normal'}</b><small>${clp(p.t==='b'?tarifas.b:tarifas.n)} + ${p.k} × ${clp(r)}</small></div>
+  <div><b>${p.t==='b'?'Bipicking':'Normal'}</b><small>${detalle(p)}</small></div>
   <div><span class="m">${clp(valor(p))}</span><input type="number" inputmode="numeric" min="0" value="${p.k}" data-i="${i}" aria-label="SKUs del pedido ${i+1}"></div>
   <button type="button" class="x" data-del="${i}" aria-label="Eliminar pedido ${i+1}">×</button>
  </li>`).join(''):'<div class="empty">Aún no hay pedidos este día.</div>';
@@ -110,13 +126,13 @@ function toggleProDay(f){
 function preview(){
  const k=parseInt($('skus').value,10);
  $('prev').textContent=Number.isFinite(k)&&k>=0
-  ?'Este pedido te paga '+clp((tipo==='b'?tarifas.b:tarifas.n)+k*rateSku())
+  ?'Este pedido te paga '+clp(valor(nuevoPedido(tipo,k)))
   :'Ingresa los SKUs para ver cuánto te paga el pedido.';
 }
 function setTipo(t){tipo=t;$('tNormal').setAttribute('aria-pressed',t==='n');$('tBi').setAttribute('aria-pressed',t==='b');preview()}
 function syncConf(){
  $('cN').value=tarifas.n;$('cB').value=tarifas.b;$('cS').value=tarifas.s;$('cD').value=tarifas.d;$('cP').value=tarifas.p;$('cR').value=tarifas.r;
- $('bono').value=dia.bono||'';$('modo').value=dia.modo||'auto';
+ $('bono').value=dia.bp||'';$('modo').value=dia.modo||'auto';
 }
 
 let mesSel=hoy().slice(0,7),mesRes=null;
@@ -178,16 +194,16 @@ $('form').onsubmit=e=>{
  e.preventDefault();
  const k=parseInt($('skus').value,10);
  if(!Number.isFinite(k)||k<0){$('skus').focus();return}
- dia.pedidos.push({t:tipo,k});guardar();
+ dia.pedidos.push(nuevoPedido(tipo,k));guardar();
  $('skus').value='';render();$('skus').focus();
 };
 $('lista').oninput=e=>{
  const i=e.target.dataset.i;if(i==null)return;
  const k=parseInt(e.target.value,10);if(!Number.isFinite(k)||k<0)return;
  dia.pedidos[i].k=k;guardar();
- const li=e.target.closest('li'),r=rateSku(),p=dia.pedidos[i];
+ const li=e.target.closest('li'),p=dia.pedidos[i];
  li.querySelector('.m').textContent=clp(valor(p));
- li.querySelector('small').textContent=clp(p.t==='b'?tarifas.b:tarifas.n)+' + '+k+' × '+clp(r);
+ li.querySelector('small').textContent=detalle(p);
  const ps=dia.pedidos,sub=ps.reduce((a,q)=>a+valor(q),0);
  $('total').textContent=clp(sub+(+dia.bono||0));
  $('s2').textContent=ps.reduce((a,q)=>a+q.k,0);
@@ -217,7 +233,10 @@ $('cal').onclick=e=>{
 [['cN','n'],['cB','b'],['cS','s'],['cD','d'],['cP','p'],['cR','r']].forEach(([id,k])=>{
  $(id).oninput=()=>{const v=parseFloat($(id).value);if(Number.isFinite(v)&&v>=0){tarifas[k]=v;save('pk-tarifas',tarifas);render()}};
 });
-$('bono').oninput=()=>{dia.bono=parseFloat($('bono').value)||0;guardar();render()};
+$('bono').oninput=()=>{
+ // vale para todos los pedidos de esta fecha y reemplaza el antiguo bono único del día
+ dia.bp=Math.max(0,parseFloat($('bono').value)||0);dia.bono=0;
+ dia.pedidos.forEach(p=>{p.x=dia.bp});guardar();render()};
 $('modo').onchange=()=>{dia.modo=$('modo').value;guardar();render()};
 $('reset').onclick=()=>{tarifas={...DEF};save('pk-tarifas',tarifas);syncConf();render()};
 let confirmar=false;
@@ -232,7 +251,7 @@ const copiar=async(btn,txt)=>{
 };
 $('copiar').onclick=()=>{
  const ps=dia.pedidos,sub=ps.reduce((a,p)=>a+valor(p),0),bono=+dia.bono||0;
- copiar($('copiar'),`Picker ${fecha}\nPedidos: ${ps.length} (${ps.filter(p=>p.t==='n').length} normal, ${ps.filter(p=>p.t==='b').length} bipicking)\nSKUs: ${ps.reduce((a,p)=>a+p.k,0)} a ${clp(rateSku())}\n${bono?'Bono: '+clp(bono)+'\n':''}Total: ${clp(sub+bono)}`);
+ copiar($('copiar'),`Picker ${fecha}\nPedidos: ${ps.length} (${ps.filter(p=>p.t==='n').length} normal, ${ps.filter(p=>p.t==='b').length} bipicking)\nSKUs: ${ps.reduce((a,p)=>a+p.k,0)} a ${skuDia()}\n${dia.bp?'Bono por pedido: '+clp(dia.bp)+'\n':''}${bono?'Bono del día: '+clp(bono)+'\n':''}Total: ${clp(sub+bono)}`);
 };
 $('mes').onchange=()=>{mesSel=$('mes').value||hoy().slice(0,7);sobreAbierto=false;renderMes()};
 $('sobreAbrir').onclick=()=>{sobreAbierto=true;try{localStorage.setItem('pk-sobre-'+mesSel,'true')}catch(e){}renderSobre();$('sobreGuardar').focus()};

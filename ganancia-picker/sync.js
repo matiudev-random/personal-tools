@@ -62,11 +62,16 @@ const Sync = (() => {
     };
   }
 
+  /* Bono por pedido puesto en un día aún sin pedidos: existe solo en este teléfono
+     (al agregar pedidos viaja dentro de ellos), así que el servidor no debe borrarlo */
+  const bonoLocal = f => { const d = readJSON("pk-dia-" + f, null); return d ? +d.bp || 0 : 0; };
+
   /* Registro del servidor → claves locales */
   function apply(r) {
     const f = r.fecha;
     const pedidos = Array.isArray(r.pedidos) ? r.pedidos : [];
-    if (pedidos.length || +r.bono || (r.modo && r.modo !== "auto")) writeJSON("pk-dia-" + f, { pedidos, bono: +r.bono || 0, modo: r.modo || "auto" });
+    const bp = pedidos.length ? 0 : bonoLocal(f);
+    if (pedidos.length || +r.bono || bp || (r.modo && r.modo !== "auto")) writeJSON("pk-dia-" + f, { pedidos, bono: +r.bono || 0, modo: r.modo || "auto", ...(bp && { bp }) });
     else remove("pk-dia-" + f);
     if (r.pro && r.pro.on) writeJSON("pk-pro-" + f, { on: true, monto: r.pro.monto, bono: +r.pro.bono || 0 });
     else remove("pk-pro-" + f);
@@ -146,7 +151,11 @@ const Sync = (() => {
       });
       // borrado desde otro dispositivo
       localDates().forEach(f => {
-        if (!remote.has(f) && !pending.fechas[f]) { remove("pk-dia-" + f); remove("pk-pro-" + f); }
+        if (!remote.has(f) && !pending.fechas[f]) {
+          const bp = bonoLocal(f);
+          if (bp) writeJSON("pk-dia-" + f, { pedidos: [], bono: 0, modo: "auto", bp }); else remove("pk-dia-" + f);
+          remove("pk-pro-" + f);
+        }
       });
 
       const cfg = ajustes.items[0];
