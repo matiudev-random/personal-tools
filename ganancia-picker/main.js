@@ -1,9 +1,10 @@
 {
 const $=id=>document.getElementById(id);
-const DEF={n:1490,b:1100,s:80,d:97,p:25000,r:15.25};
+// b: un bipicking son 2 pedidos de $1.100
+const DEF={n:1490,b:2200,s:80,d:97,p:25000,r:15.25};
 // Pedidos anotados antes de que cada uno guardara su precio: valen las tarifas de ese
 // entonces. No cambiar, aunque cambie DEF: alteraría los registros antiguos.
-const ANTES={v:{n:1490,b:1100},s:80,d:97};
+const ANTES={v:{n:1490,b:2200},s:80,d:97};
 const clp=v=>'$'+Math.round(v).toLocaleString('es-CL');
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
