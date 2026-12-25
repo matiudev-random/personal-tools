@@ -35,9 +35,11 @@ const rateSku=()=>esDomingo()?tarifas.d:tarifas.s;
 const nuevoPedido=(t,k)=>({t,k,v:t==='b'?tarifas.b:tarifas.n,s:tarifas.s,d:tarifas.d,x:dia.bp});
 const baseDe=p=>p.v??ANTES.v[p.t==='b'?'b':'n'];
 const skuDe=(p,dom)=>dom?p.d??ANTES.d:p.s??ANTES.s;
-const valorEn=(p,dom)=>baseDe(p)+(+p.x||0)+p.k*skuDe(p,dom);
+// un bipicking son 2 pedidos: lleva el bono dos veces
+const bonoDe=p=>(+p.x||0)*(p.t==='b'?2:1);
+const valorEn=(p,dom)=>baseDe(p)+bonoDe(p)+p.k*skuDe(p,dom);
 const valor=p=>valorEn(p,esDomingo());
-const detalle=p=>clp(baseDe(p))+(+p.x?' + bono '+clp(p.x):'')+' + '+p.k+' × '+clp(skuDe(p,esDomingo()));
+const detalle=p=>clp(baseDe(p))+(bonoDe(p)?' + bono '+clp(bonoDe(p)):'')+' + '+p.k+' × '+clp(skuDe(p,esDomingo()));
 // valor por SKU de los pedidos del día; sin pedidos, el de la tarifa actual
 const skuDia=()=>[...new Set(dia.pedidos.length?dia.pedidos.map(p=>skuDe(p,esDomingo())):[rateSku()])].map(clp).join(' / ');
 const proVal=p=>p&&p.on?(p.monto??tarifas.p)+(+p.bono||0):0;
@@ -81,7 +83,7 @@ function renderPick(){
  $('s1').textContent=ps.length;$('s1l').textContent='pedidos';
  $('s2').textContent=ps.reduce((a,p)=>a+p.k,0);$('s2l').textContent='SKUs';
  $('s3').textContent=clp(ps.length?sub/ps.length:0);$('s3l').textContent='promedio por pedido';
- $('lN').textContent=clp(tarifas.n+dia.bp);$('lB').textContent=clp(tarifas.b+dia.bp);
+ $('lN').textContent=clp(tarifas.n+dia.bp);$('lB').textContent=clp(tarifas.b+2*dia.bp);
  $('lista').innerHTML=ps.length?ps.map((p,i)=>`<li>
   <span class="n">${i+1}</span>
   <div><b>${p.t==='b'?'Bipicking':'Normal'}</b><small>${detalle(p)}</small></div>

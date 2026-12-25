@@ -91,7 +91,7 @@
    <label>Bono por pedido (solo este día)<input type="number" id="bono" inputmode="numeric" min="0" placeholder="0"></label>
    <label>Tarifa SKU del día<select id="modo"><option value="auto">Según la fecha</option><option value="sem">Lunes a sábado</option><option value="dom">Domingo</option></select></label>
   </div>
-  <p class="note">Picker: normal $1.490, bipicking $2.200 (2 pedidos de $1.100; anota el total de SKUs de ambos), SKU $80 (lun–sáb) y $97 (domingo), desde el SKU 1. Promotora: $25.000 por día. Si cambian los valores, ajústalos aquí: se aplican a los pedidos que agregues desde ahora y los ya anotados conservan su precio. Para fechas especiales (Cyber, Navidad, Fiestas Patrias) usa el bono por pedido: se suma a cada pedido de la fecha abierta, sin tocar los otros días. Con la sesión iniciada, tarifas y días se guardan también en el servidor.</p>
+  <p class="note">Picker: normal $1.490, bipicking $2.200 (2 pedidos de $1.100; anota el total de SKUs de ambos), SKU $80 (lun–sáb) y $97 (domingo), desde el SKU 1. Promotora: $25.000 por día. Si cambian los valores, ajústalos aquí: se aplican a los pedidos que agregues desde ahora y los ya anotados conservan su precio. Para fechas especiales (Cyber, Navidad, Fiestas Patrias) usa el bono por pedido: se suma a cada pedido de la fecha abierta (dos veces en un bipicking, porque son 2 pedidos), sin tocar los otros días. Con la sesión iniciada, tarifas y días se guardan también en el servidor.</p>
   <div class="dz"><button type="button" id="reset">Restaurar tarifas</button><button type="button" id="borrar">Borrar pedidos de este día</button></div>
  </details>
 </section>

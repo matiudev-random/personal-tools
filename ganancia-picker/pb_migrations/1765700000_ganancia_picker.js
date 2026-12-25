@@ -7,7 +7,8 @@
 
   ganancia_dias     → un registro por usuario y fecha
                       pedidos: [{t:"n"|"b", k:SKUs, v, s, d, x}] con el precio
-                      congelado: v pedido, s/d SKU semana/domingo, x bono;
+                      congelado: v pedido, s/d SKU semana/domingo, x bono por pedido
+                      (un bipicking lo suma dos veces);
                       bono (único del día, antiguo), modo (auto/sem/dom),
                       pro: {on, monto, bono} o null si no trabajó de promotora
   ganancia_ajustes  → un registro por usuario con las tarifas {n,b,s,d,p,r}
