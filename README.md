@@ -1,99 +1,85 @@
-# 🧰 Personal Tools
+<p align="center">
+  <img src="./icon.svg" alt="Ícono de Personal Tools" width="96" />
+</p>
 
-> Colección de mini webs para cosas del día a día. Sin frameworks, sin complicaciones — HTML, CSS y JS puro.
+<h1 align="center">Personal Tools</h1>
+
+<p align="center">Mini webs para resolver cosas del día a día, reunidas en un solo panel.</p>
+
+<p align="center">
+  <a href="https://tools.matiudev.cl/">Abrir la web</a> ·
+  <a href="#-herramientas">Herramientas</a> ·
+  <a href="#-correrlo-en-local">Correrlo en local</a> ·
+  <a href="#-documentación">Documentación</a>
+</p>
 
 ---
 
 ## 📖 Descripción
 
-Una colección de herramientas que fui armando para resolver problemas concretos del día a día. Cada una vive en su propia carpeta y se abre directo en el navegador, sin build tools ni dependencias. Si agrego algo nuevo, lo registro en el dashboard y aparece solo.
+**Personal Tools** es una colección de herramientas que fui armando para problemas concretos. Cada una vive en su carpeta y se abre directo en el navegador, sin compilar nada. La página de inicio las muestra todas, con un reloj en vivo y accesos rápidos.
 
----
+**Estado:** en uso.
 
 ## ✨ Herramientas
 
-### 🏠 Dashboard
-La página de inicio. Muestra todas las herramientas disponibles en formato de tarjetas, con un reloj en vivo y accesos rápidos en la barra inferior.
+- **Partidos de Fútbol**: asistencia, pagos y equipos parejos para la pichanga.
+- **Dividir Gastos**: quién le paga a quién después de una juntada, con la menor cantidad de transferencias.
+- **Ganancia Picker**: ingresos del día y del mes como picker y promotora, con la retención del SII.
+- **Camino a Doomsday**: el UCM en orden cronológico, con avance y cuenta regresiva al estreno.
+- **Monitor**: estado y seguridad de mi servidor casero.
 
-### ⚽ Partidos de Fútbol (`/partidos-futbol`)
-Para organizar las pichangas con los amigos. Una tabla con todos los jugadores donde marcás quién confirmó asistencia (sí/no) y cómo pagó (transferencia, efectivo o no pagado), con un resumen de confirmados y deudores. Con los confirmados se gira la ruleta y se arman dos equipos parejos: misma cantidad de jugadores, un arquero por lado si hay dos y promedios de valoración lo más cercanos posible. Jugadores, valoración, asistencia y pagos se guardan en el `localStorage` del navegador; "Nuevo partido" limpia asistencia y pagos pero conserva la lista y las valoraciones.
+El detalle de cada una está en [Características](./docs/caracteristicas.md).
 
-### 💸 Dividir Gastos (`/dividir-gastos`)
-Para repartir los gastos de una juntada o un viaje. Cargás las personas y cada gasto (qué fue, cuánto, quién pagó y entre quiénes se divide) y muestra cuánto puso y cuánto le tocaba a cada uno, más la lista **más corta posible** de transferencias para quedar a mano (búsqueda exacta por subgrupos que suman cero). Se copia el resumen para WhatsApp o se comparte la juntada entera con un link (los datos viajan en el `#hash`, no pasan por ningún servidor). Es un **único archivo HTML** autocontenido; se guarda en el `localStorage`.
+## 🛠️ Hecho con
 
-### 🛒 Ganancia Picker (`/ganancia-picker`)
-Calculadora de ingresos para dos trabajos: **picker** de supermercado (pago por pedido normal o bipicking más un valor por SKU, distinto los domingos, y un bono por pedido opcional para fechas especiales; cada pedido guarda el precio con que se anotó, así que cambiar las tarifas no altera los registros anteriores) y **promotora** (pago fijo por día, con calendario para marcar los días trabajados). La vista del mes separa cada trabajo y suma el total, con bruto, retención del SII (15,25 %) y líquido, barras por día y un resumen para copiar. Mantiene su propio diseño (blanco y negro con menta y azul), no el de `shared.css`. Se anota primero en el `localStorage` y, con sesión iniciada (colección `users`), se sincroniza con PocketBase: cada usuario ve solo lo suyo. Las colecciones `ganancia_dias` y `ganancia_ajustes` se crean con la migración de `ganancia-picker/pb_migrations/` o pegando `colecciones.json` en *Settings → Import collections* del panel. Trae además un detalle para ella: una frase distinta cada día bajo la ganancia del día y un sobre con una nota del mes en el resumen mensual; las frases, las notas y la firma se editan en `ganancia-picker/frases.js`.
+| Parte | Tecnología |
+| --- | --- |
+| Webs | HTML, CSS y JavaScript, sin frameworks |
+| Datos | `localStorage` y PocketBase, según la herramienta |
+| Publicación | Netlify |
 
-### 🛡️ Camino a Doomsday (`/doomsday-timeline`)
-Orden cronológico interno de todo el UCM (pelis, series y especiales, más los universos aparte de Fox/Sony y las animaciones) para llegar a *Avengers: Doomsday* sin perderte nada. Tiene checklist con avance guardado en el navegador, filtros por prioridad (esencial / recomendado / opcional) y una cuenta regresiva en vivo al estreno.
+## 💻 Correrlo en local
 
+No hay nada que instalar. Clona el repo y sírvelo con cualquier servidor estático; este necesita **Node.js**:
 
-### 📡 Monitor (`/server-monitor`)
-Panel del servidor casero **PhoneBox** (Poco X3 Pro con Linux Nura + PocketBase, publicado con Cloudflare Tunnel en `https://api.matiudev.cl`). Sin login muestra si el servidor está arriba, con latencia e historial de 7 días y aviso tras fallos seguidos. Con login de superusuario muestra logs, accesos fallidos, revisión de seguridad, colecciones, backups y la tarjeta **Teléfono**: batería, temperatura de batería y CPU, RAM, disco, carga y el estado de los servicios del servidor (base de datos, notificaciones PWA y acceso externo). La sesión de admin vive solo en `sessionStorage`.
+```bash
+git clone https://github.com/matiudev-random/personal-tools.git
+cd personal-tools
+npx http-server -p 5173 -c-1
+```
 
-La tarjeta Teléfono necesita el hook `server-monitor/pb_hooks/monitor.pb.js` instalado en `/var/lib/pocketbase/pb_hooks/` del servidor (lee `/sys` y `/proc` de Linux; la ruta es `GET /api/monitor/device`, solo superusuarios). Hasta diciembre de 2026 el servidor era Termux + ngrok y el hook usaba Termux:API; esa versión quedó en el historial de git.
+Abre http://localhost:5173.
 
----
+> Doomsday, Ganancia Picker y Monitor se conectan al servidor real definido en `config.js`. Si inicias sesión en local, los cambios se guardan de verdad.
 
-## 🗂️ Estructura
+## 🚢 Publicar
+
+Netlify publica cada cambio que llega a `main` en [tools.matiudev.cl](https://tools.matiudev.cl/).
+
+## 📁 Estructura
 
 ```
 personal-tools/
-├── index.html          # Dashboard principal
-├── main.js             # Registro de herramientas
-├── styles.css          # Estilos del dashboard
-├── config.js           # URL del servidor PocketBase (única fuente)
-├── shared.css          # Diseño base: tokens, cabecera y componentes comunes
-├── _template/          # Punto de partida para nuevas apps
-│   ├── index.html
-│   └── styles.css
-├── partidos-futbol/    # + css/ (estilos por sección)
-├── dividir-gastos/     # un solo index.html autocontenido
-├── ganancia-picker/    # diseño propio + sync.js + pb_migrations/
+├── _template/           # Punto de partida para una herramienta nueva
+├── partidos-futbol/
+├── dividir-gastos/
+├── ganancia-picker/
 ├── doomsday-timeline/
-└── server-monitor/     # + js/
+├── server-monitor/
+└── docs/                # Documentación
 ```
 
-### Apps con varios archivos
+En la raíz están el panel de inicio y lo que comparten las herramientas: estilos, íconos y la dirección del servidor.
 
-Monitor está partido en varios archivos de ~20–180 líneas dentro de `js/`, uno por responsabilidad (cálculos, render, eventos, sincronización, etc.). Partidos divide sus estilos en `css/`. No usan módulos ni build: son scripts normales que comparten el scope global, así que **el orden de los `<script>` en el `index.html` importa**. `main.js` solo contiene el arranque y se carga al final.
+## 📚 Documentación
 
-### `config.js`
-
-Define `PB_URL`, la dirección del servidor PocketBase que usan Doomsday, Ganancia Picker y Monitor: `https://api.matiudev.cl`. Si cambia, se edita solo ahí. Las apps que lo usan lo cargan con `<script src="../config.js">` antes de su `main.js`.
-
-### `shared.css`
-
-El dashboard y todas las apps comparten el diseño **panel de instrumentos industrial** (grafito + arena + rojo señal). `shared.css` tiene los tokens (colores, fuentes, radios), el reset, la cabecera oscura con franja de peligro (`.site-header`) y los componentes comunes: `.panel`, `.btn`, `.tag`, `.status` + `.led`, `.eyebrow`, `.callout`, `.toast` y `.app-footer`. Cada app solo define sus estilos propios en su `styles.css`.
+- [Características](./docs/caracteristicas.md): qué hace cada herramienta.
+- [Arquitectura](./docs/arquitectura.md): cómo está organizado y cómo agregar una herramienta nueva.
+- [Base de datos](./docs/base-de-datos.md): qué se guarda, dónde y quién puede verlo.
 
 ---
 
-## 🛠️ Stack
-
-Todo vanilla: HTML, CSS y JS, sin build tools. Única dependencia externa: el SDK de PocketBase (CDN) en las apps con datos remotos. Las fuentes son de Google Fonts (Barlow Condensed, Barlow y JetBrains Mono).
-
----
-
-## ➕ Agregar una herramienta nueva
-
-1. **Copiar la carpeta `_template/`** y renombrarla
-2. **Editar el `index.html`** — cambiar título, categoría y descripción en el header
-3. **Escribir los estilos** en `styles.css` (tokens, cabecera y componentes ya vienen de `shared.css`)
-4. **Crear `main.js`** con la lógica de la app
-5. **Registrarla** en el array `TOOLS` del `main.js` raíz (con `quick: "Nombre"` aparece también en el acceso rápido; si necesita un ícono nuevo, se agrega su SVG a `ICONS`)
-6. Si guarda datos en PocketBase, cargar el SDK y `../config.js` antes de su `main.js`
-
-```js
-{
-  title:  "Nombre",
-  desc:   "Para qué sirve",
-  icon:   "tool",        // clave de ICONS en main.js
-  tag:    "Categoría",
-  href:   "nombre-carpeta/index.html",
-  status: "active"
-}
-```
-
----
-
-*Hecho con ❤️ por [matiudev](https://github.com/matiudev)*
+<p align="center">
+  Hecho con ❤️ por <a href="https://matiudev.cl/">matiudev</a> · <a href="https://github.com/matiudev">GitHub</a>
+</p>
